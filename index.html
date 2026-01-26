@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webサイト完全クローン・ビューアー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            min-height: 100vh;
+            padding: 0;
+        }
+        
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* ヘッダー */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #1a2980;
+        }
+        
+        .logo span {
+            font-size: 2em;
+        }
+        
+        .url-input-group {
+            flex: 1;
+            min-width: 300px;
+            max-width: 600px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        #urlInput {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        #urlInput:focus {
+            outline: none;
+            border-color: #26d0ce;
+            box-shadow: 0 0 0 3px rgba(38, 208, 206, 0.2);
+        }
+        
+        .control-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #26d0ce, #1a2980);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(26, 41, 128, 0.3);
+        }
+        
+        .control-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* メインコンテンツ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* サイドバー */
+        .sidebar {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.95);
+            border-right: 1px solid rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+        
+        .sidebar.hidden {
+            transform: translateX(-100%);
+        }
+        
+        .toggle-sidebar {
+            position: absolute;
+            top: 10px;
+            left: 310px;
+            background: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 99;
+        }
+        
+        .toggle-sidebar:hover {
+            background: #f5f5f5;
+        }
+        
+        .section-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #1a2980;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #26d0ce;
+        }
+        
+        .site-info {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        
+        .info-label {
+            color: #666;
+        }
+        
+        .info-value {
+            font-weight: 500;
+            color: #1a2980;
+        }
+        
+        .resource-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .resource-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .resource-item:hover {
+            border-color: #26d0ce;
+            background: #f0f9ff;
+        }
+        
+        .resource-icon {
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            margin-right: 8px;
+        }
+        
+        .resource-name {
+            font-size: 0.9em;
+            color: #333;
+            word-break: break-all;
+        }
+        
+        /* ウェブサイト表示エリア */
+        .website-viewer {
+            flex: 1;
+            position: relative;
+            background: #f8f9fa;
+        }
+        
+        .iframe-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        #websiteFrame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+        
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.3s ease;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #26d0ce;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        .loading-text {
+            font-size: 1.1em;
+            color: #1a2980;
+            text-align: center;
+        }
+        
+        .loading-subtext {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .view-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        .view-btn {
+            background: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .view-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        /* タブ */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            background: #f0f0f0;
+            padding: 5px;
+            border-radius: 10px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .tab-btn.active {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            color: #1a2980;
+        }
+        
+        /* スイッチ */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+            margin-left: 10px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #26d0ce;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <!-- ヘッダー -->
+        <div class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <span>🌐</span>
+                    Webクローン・ビューアー
+                </div>
+                
+                <div class="url-input-group">
+                    <input 
+                        type="url" 
+                        id="urlInput" 
+                        placeholder="https://example.com のように完全なURLを入力してください"
+                        value="https://example.com"
+                    >
+                    <button class="control-btn" onclick="crawlWebsite()">
+                        <span>🚀</span> クロール開始
+                    </button>
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button class="control-btn" onclick="openInNewTab()">
+                        <span>🔗</span> 新規タブで開く
+                    </button>
+                    <button class="control-btn" onclick="saveAsHTML()">
+                        <span>💾</span> HTML保存
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- メインコンテンツ -->
+        <div class="main-content">
+            <!-- サイドバー -->
+            <button class="toggle-sidebar" onclick="toggleSidebar()">
+                <span id="toggleIcon">◀</span>
+            </button>
+            
+            <div class="sidebar" id="sidebar">
+                <h2 class="section-title">サイト情報</h2>
+                <div class="site-info" id="siteInfo">
+                    <div class="info-item">
+                        <span class="info-label">ステータス:</span>
+                        <span class="info-value" id="statusText">準備完了</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">URL:</span>
+                        <span class="info-value" id="currentUrl">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">ページタイトル:</span>
+                        <span class="info-value" id="pageTitle">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">取得時間:</span>
+                        <span class="info-value" id="fetchTime">-</span>
+                    </div>
+                </div>
+
+                <h2 class="section-title">クロールオプション</h2>
+                <div class="crawl-options">
+                    <div style="margin-bottom: 15px;">
+                        <label>
+                            <input type="checkbox" id="fetchImages" checked>
+                            画像を取得する
+                        </label>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label>
+                            <input type="checkbox" id="fetchCSS" checked>
+                            CSSを取得する
+                        </label>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label>
+                            <input type="checkbox" id="fetchJS" checked>
+                            JavaScriptを取得する
+                        </label>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label>
+                            最大深さ:
+                            <select id="maxDepth">
+                                <option value="1">1（このページのみ）</option>
+                                <option value="2">2（リンク先も含む）</option>
+                                <option value="3">3</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <h2 class="section-title">解析結果</h2>
+                <div id="analysisResults">
+                    <p>サイトをクロールすると、ここに解析結果が表示されます。</p>
+                </div>
+            </div>
+
+            <!-- ウェブサイト表示エリア -->
+            <div class="website-viewer">
+                <!-- ローディングオーバーレイ -->
+                <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                    <div class="spinner"></div>
+                    <div class="loading-text" id="loadingText">サイトを取得中...</div>
+                    <div class="loading-subtext" id="loadingSubtext"></div>
+                    <div class="progress-container" style="width: 300px; margin-top: 20px;">
+                        <div style="height: 4px; background: #e0e0e0; border-radius: 2px; overflow: hidden;">
+                            <div id="progressBar" style="height: 100%; background: #26d0ce; width: 0%; transition: width 0.3s;"></div>
+                        </div>
+                        <div style="text-align: center; margin-top: 5px; font-size: 12px; color: #666;">
+                            <span id="progressText">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ウェブサイト表示 -->
+                <div class="iframe-container">
+                    <iframe 
+                        id="websiteFrame" 
+                        src="about:blank"
+                        sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                        referrerpolicy="no-referrer"
+                    ></iframe>
+                </div>
+
+                <!-- 表示コントロール -->
+                <div class="view-controls">
+                    <button class="view-btn" onclick="zoomIn()" title="拡大">
+                        <span>🔍</span>
+                    </button>
+                    <button class="view-btn" onclick="zoomOut()" title="縮小">
+                        <span>🔎</span>
+                    </button>
+                    <button class="view-btn" onclick="toggleFullscreen()" title="全画面表示">
+                        <span>⛶</span>
+                    </button>
+                    <button class="view-btn" onclick="refreshView()" title="再読み込み">
+                        <span>🔄</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // グローバル変数
+        let currentWebsiteData = null;
+        let isSidebarVisible = true;
+        let currentZoom = 1;
+        let isFullscreen = false;
+        let iframeLoaded = false;
+
+        // DOM要素
+        const urlInput = document.getElementById('urlInput');
+        const websiteFrame = document.getElementById('websiteFrame');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const loadingSubtext = document.getElementById('loadingSubtext');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+
+        // 初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            // URL入力でEnterキーを検知
+            urlInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    crawlWebsite();
+                }
+            });
+
+            // iframeのロード完了を監視
+            websiteFrame.addEventListener('load', function() {
+                iframeLoaded = true;
+                updateWebsiteInfo();
+            });
+
+            // デモ用の初期表示
+            displayDemo();
+        });
+
+        // ウェブサイトをクロール
+        async function crawlWebsite() {
+            let url = urlInput.value.trim();
+            
+            if (!url) {
+                alert('URLを入力してください');
+                return;
+            }
+
+            // URLの形式をチェック
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                url = 'https://' + url;
+                urlInput.value = url;
+            }
+
+            showLoading(true, 'サイトを取得中...', 'プロキシ経由でアクセスしています...');
+            updateProgress(10);
+            updateStatus('取得中...');
+            
+            try {
+                // CORSプロキシ経由で取得（より信頼性の高いプロキシ）
+                const proxyUrls = [
+                    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+                    `https://corsproxy.io/?${encodeURIComponent(url)}`,
+                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+                ];
+                
+                let response = null;
+                let lastError = null;
+                
+                // 複数のプロキシを試す
+                for (const proxyUrl of proxyUrls) {
+                    try {
+                        updateProgress(30);
+                        loadingSubtext.textContent = `プロキシ経由でアクセス中...`;
+                        
+                        response = await fetch(proxyUrl, {
+                            headers: {
+                                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+                                'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8'
+                            },
+                            mode: 'cors',
+                            cache: 'no-cache'
+                        });
+                        
+                        if (response.ok) break;
+                    } catch (error) {
+                        lastError = error;
+                        continue;
+                    }
+                }
+                
+                if (!response || !response.ok) {
+                    throw new Error(`プロキシ経由での取得に失敗しました: ${lastError?.message || '不明なエラー'}`);
+                }
+                
+                updateProgress(70);
+                loadingSubtext.textContent = 'HTMLを解析中...';
+                
+                const html = await response.text();
+                
+                // サイトデータを保存
+                currentWebsiteData = {
+                    url: url,
+                    html: html,
+                    timestamp: new Date().toISOString(),
+                    size: html.length
+                };
+                
+                updateProgress(90);
+                loadingSubtext.textContent = 'ページを表示中...';
+                
+                // iframeで表示
+                displayInIframe(html, url);
+                
+                updateProgress(100);
+                setTimeout(() => {
+                    showLoading(false);
+                    updateStatus('完了');
+                    updateWebsiteInfo();
+                    updateAnalysis(html);
+                }, 500);
+                
+            } catch (error) {
+                console.error('クロールエラー:', error);
+                showLoading(false);
+                updateStatus('エラー');
+                
+                // エラーメッセージを表示
+                displayError(url, error.message);
+            }
+        }
+
+        // iframeで表示
+        function displayInIframe(html, url) {
+            // data URLとしてiframeに表示（クロスオリジン問題を回避）
+            const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+            
+            // baseタグを追加して相対パスを解決
+            const enhancedHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <base href="${url}" />
+                    <meta charset="utf-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1">
+                    <style>
+                        html, body {
+                            margin: 0;
+                            padding: 0;
+                            width: 100%;
+                            height: 100%;
+                            overflow-x: hidden;
+                        }
+                        img {
+                            max-width: 100%;
+                            height: auto;
+                        }
+                        a {
+                            color: #0066cc;
+                            text-decoration: underline;
+                        }
+                        a:hover {
+                            color: #ff6600;
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${html}
+                </body>
+                </html>
+            `;
+            
+            const dataUrlEnhanced = `data:text/html;charset=utf-8,${encodeURIComponent(enhancedHtml)}`;
+            websiteFrame.src = dataUrlEnhanced;
+            iframeLoaded = false;
+        }
+
+        // サイト情報を更新
+        function updateWebsiteInfo() {
+            try {
+                const iframeDoc = websiteFrame.contentDocument;
+                if (iframeDoc && iframeDoc.title) {
+                    document.getElementById('pageTitle').textContent = iframeDoc.title;
+                }
+                document.getElementById('currentUrl').textContent = urlInput.value;
+                
+                const now = new Date();
+                document.getElementById('fetchTime').textContent = 
+                    `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                
+            } catch (error) {
+                // クロスオリジンアクセスエラーは無視
+                console.log('クロスオリジン制限のため、詳細情報を取得できません');
+            }
+        }
+
+        // ページ解析を更新
+        function updateAnalysis(html) {
+            const analysisDiv = document.getElementById('analysisResults');
+            
+            // 簡易分析
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            
+            const images = doc.querySelectorAll('img').length;
+            const links = doc.querySelectorAll('a').length;
+            const scripts = doc.querySelectorAll('script').length;
+            const styles = doc.querySelectorAll('style, link[rel="stylesheet"]').length;
+            const title = doc.title || 'タイトルなし';
+            const description = doc.querySelector('meta[name="description"]')?.content || '説明なし';
+            
+            const analysis = `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    <h4 style="margin-bottom: 10px; color: #1a2980;">${title}</h4>
+                    <p style="font-size: 14px; color: #666; margin-bottom: 15px;">${description.substring(0, 150)}${description.length > 150 ? '...' : ''}</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px;">
+                        <div style="background: white; padding: 10px; border-radius: 5px; text-align: center;">
+                            <div style="font-size: 24px; color: #26d0ce;">${images}</div>
+                            <div style="font-size: 12px; color: #666;">画像</div>
+                        </div>
+                        <div style="background: white; padding: 10px; border-radius: 5px; text-align: center;">
+                            <div style="font-size: 24px; color: #26d0ce;">${links}</div>
+                            <div style="font-size: 12px; color: #666;">リンク</div>
+                        </div>
+                        <div style="background: white; padding: 10px; border-radius: 5px; text-align: center;">
+                            <div style="font-size: 24px; color: #26d0ce;">${scripts}</div>
+                            <div style="font-size: 12px; color: #666;">スクリプト</div>
+                        </div>
+                        <div style="background: white; padding: 10px; border-radius: 5px; text-align: center;">
+                            <div style="font-size: 24px; color: #26d0ce;">${styles}</div>
+                            <div style="font-size: 12px; color: #666;">スタイル</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px;">
+                        <strong>ページ情報:</strong>
+                        <ul style="margin-top: 5px; padding-left: 20px; font-size: 14px;">
+                            <li>文字数: ${html.length.toLocaleString()}文字</li>
+                            <li>取得日時: ${new Date().toLocaleString()}</li>
+                            <li>文字エンコーディング: UTF-8</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            analysisDiv.innerHTML = analysis;
+        }
+
+        // エラーメッセージを表示
+        function displayError(url, errorMsg) {
+            const errorHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body {
+                            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            height: 100vh;
+                            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+                            margin: 0;
+                        }
+                        .error-container {
+                            text-align: center;
+                            padding: 40px;
+                            background: white;
+                            border-radius: 20px;
+                            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+                            max-width: 500px;
+                        }
+                        .error-icon {
+                            font-size: 80px;
+                            margin-bottom: 20px;
+                        }
+                        h1 {
+                            color: #ff6b6b;
+                            margin-bottom: 20px;
+                        }
+                        p {
+                            color: #666;
+                            margin-bottom: 20px;
+                            line-height: 1.6;
+                        }
+                        .solution-box {
+                            background: #e8f4ff;
+                            border-left: 4px solid #26d0ce;
+                            padding: 15px;
+                            margin: 20px 0;
+                            text-align: left;
+                        }
+                        .solution-box h3 {
+                            margin-top: 0;
+                            color: #1a2980;
+                        }
+                        .btn-group {
+                            display: flex;
+                            gap: 10px;
+                            justify-content: center;
+                            margin-top: 20px;
+                        }
+                        .btn {
+                            padding: 10px 20px;
+                            border: none;
+                            border-radius: 20px;
+                            cursor: pointer;
+                            font-weight: 500;
+                            transition: all 0.3s ease;
+                        }
+                        .btn-primary {
+                            background: linear-gradient(135deg, #26d0ce, #1a2980);
+                            color: white;
+                        }
+                        .btn-secondary {
+                            background: #f0f0f0;
+                            color: #333;
+                        }
+                        .btn:hover {
+                            transform: translateY(-2px);
+                            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="error-container">
+                        <div class="error-icon">⚠️</div>
+                        <h1>クロールに失敗しました</h1>
+                        <p><strong>URL:</strong> ${url}</p>
+                        <p><strong>エラー:</strong> ${errorMsg}</p>
+                        
+                        <div class="solution-box">
+                            <h3>解決方法:</h3>
+                            <p>1. 別のURLを試してみてください（例: https://example.com）</p>
+                            <p>2. CORSプロキシがブロックされた可能性があります</p>
+                            <p>3. ブラウザの開発者コンソールで詳細を確認</p>
+                        </div>
+                        
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="window.parent.tryAlternativeProxy()">別のプロキシで試す</button>
+                            <button class="btn btn-secondary" onclick="window.parent.openInNewTab()">直接開く</button>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            websiteFrame.srcdoc = errorHtml;
+        }
+
+        // 代替プロキシを試す
+        function tryAlternativeProxy() {
+            const currentUrl = urlInput.value;
+            alert(`別のプロキシで ${currentUrl} を試します...`);
+            crawlWebsite();
+        }
+
+        // 新規タブで開く
+        function openInNewTab() {
+            const url = urlInput.value.trim();
+            if (url) {
+                window.open(url, '_blank');
+            } else {
+                alert('URLを入力してください');
+            }
+        }
+
+        // HTMLとして保存
+        function saveAsHTML() {
+            if (!currentWebsiteData) {
+                alert('先にウェブサイトをクロールしてください');
+                return;
+            }
+
+            // HTMLファイルを作成
+            const htmlContent = currentWebsiteData.html;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            const domain = new URL(currentWebsiteData.url).hostname;
+            a.download = `${domain}_${new Date().getTime()}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('HTMLファイルをダウンロードしました！');
+        }
+
+        // デモ表示
+        function displayDemo() {
+            const demoHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body {
+                            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                            padding: 40px;
+                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            color: white;
+                            min-height: 100vh;
+                        }
+                        .demo-container {
+                            max-width: 800px;
+                            margin: 0 auto;
+                            background: rgba(255,255,255,0.1);
+                            padding: 40px;
+                            border-radius: 20px;
+                            backdrop-filter: blur(10px);
+                        }
+                        h1 {
+                            font-size: 2.5em;
+                            margin-bottom: 20px;
+                        }
+                        p {
+                            line-height: 1.6;
+                            margin-bottom: 20px;
+                            font-size: 1.1em;
+                        }
+                        .features {
+                            display: grid;
+                            grid-template-columns: repeat(2, 1fr);
+                            gap: 20px;
+                            margin-top: 30px;
+                        }
+                        .feature {
+                            background: rgba(255,255,255,0.2);
+                            padding: 20px;
+                            border-radius: 10px;
+                        }
+                        .feature h3 {
+                            margin-top: 0;
+                            display: flex;
+                            align-items: center;
+                            gap: 10px;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="demo-container">
+                        <h1>🌐 Webクローン・ビューアー</h1>
+                        <p>このツールは、ウェブサイトをクロールして完全に再現・表示するツールです。URLを入力して「クロール開始」ボタンをクリックしてください。</p>
+                        
+                        <div class="features">
+                            <div class="feature">
+                                <h3><span>🔍</span> クロール機能</h3>
+                                <p>任意のウェブサイトのHTMLを取得し、iframe内で完全に再現します。</p>
+                            </div>
+                            <div class="feature">
+                                <h3><span>📊</span> サイト分析</h3>
+                                <p>画像数、リンク数、スクリプト数などの統計情報を表示します。</p>
+                            </div>
+                            <div class="feature">
+                                <h3><span>💾</span> 保存機能</h3>
+                                <p>クロールしたページをHTMLファイルとして保存できます。</p>
+                            </div>
+                            <div class="feature">
+                                <h3><span>🎨</span> 表示制御</h3>
+                                <p>拡大/縮小、全画面表示など豊富な表示オプション。</p>
+                            </div>
+                        </div>
+                        
+                        <p style="margin-top: 30px; padding: 20px; background: rgba(255,255,255,0.2); border-radius: 10px;">
+                            <strong>使い方:</strong><br>
+                            1. 上部の入力欄にURLを入力（例: https://example.com）<br>
+                            2. 「クロール開始」ボタンをクリック<br>
+                            3. サイドバーでサイト情報を確認<br>
+                            4. 必要に応じて保存や分析を実行
+                        </p>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            websiteFrame.srcdoc = demoHtml;
+        }
+
+        // ローディング表示
+        function showLoading(show, text = '', subtext = '') {
+            if (show) {
+                loadingOverlay.style.display = 'flex';
+                loadingText.textContent = text;
+                loadingSubtext.textContent = subtext;
+            } else {
+                loadingOverlay.style.display = 'none';
+            }
+        }
+
+        // 進捗を更新
+        function updateProgress(percent) {
+            progressBar.style.width = `${percent}%`;
+            progressText.textContent = `${percent}%`;
+        }
+
+        // ステータス更新
+        function updateStatus(status) {
+            const statusElement = document.getElementById('statusText');
+            statusElement.textContent = status;
+            statusElement.style.color = status === 'エラー' ? '#ff6b6b' : 
+                                      status === '完了' ? '#26d0ce' : '#666';
+        }
+
+        // ズームイン
+        function zoomIn() {
+            currentZoom += 0.1;
+            websiteFrame.style.transform = `scale(${currentZoom})`;
+            websiteFrame.style.transformOrigin = 'top left';
+        }
+
+        // ズームアウト
+        function zoomOut() {
+            if (currentZoom > 0.2) {
+                currentZoom -= 0.1;
+                websiteFrame.style.transform = `scale(${currentZoom})`;
+                websiteFrame.style.transformOrigin = 'top left';
+            }
+        }
+
+        // 全画面表示
+        function toggleFullscreen() {
+            const iframeContainer = websiteFrame.parentElement;
+            
+            if (!isFullscreen) {
+                if (iframeContainer.requestFullscreen) {
+                    iframeContainer.requestFullscreen();
+                } else if (iframeContainer.webkitRequestFullscreen) {
+                    iframeContainer.webkitRequestFullscreen();
+                }
+                isFullscreen = true;
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
+                isFullscreen = false;
+            }
+        }
+
+        // サイドバー表示/非表示
+        function toggleSidebar() {
+            isSidebarVisible = !isSidebarVisible;
+            const sidebar = document.getElementById('sidebar');
+            const toggleIcon = document.getElementById('toggleIcon');
+            
+            if (isSidebarVisible) {
+                sidebar.classList.remove('hidden');
+                toggleIcon.textContent = '◀';
+            } else {
+                sidebar.classList.add('hidden');
+                toggleIcon.textContent = '▶';
+            }
+        }
+
+        // 表示をリフレッシュ
+        function refreshView() {
+            if (currentWebsiteData) {
+                displayInIframe(currentWebsiteData.html, currentWebsiteData.url);
+            } else {
+                displayDemo();
+            }
+        }
+
+        // 全画面変更を監視
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+        function handleFullscreenChange() {
+            isFullscreen = !!document.fullscreenElement || !!document.webkitFullscreenElement;
+        }
+    </script>
+</body>
+</html>
